@@ -1,0 +1,1882 @@
+```html
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ソフトボール個人打撃成績トラッカー</title>
+  <!-- スマホ「ホーム画面に追加」対応メタタグ -->
+  <meta name="theme-color" content="#0f172a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ソフト成績">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              800: '#1e293b',
+              900: '#0f172a',
+              950: '#020617',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #e2e8f0;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    .tap-btn:active {
+      transform: scale(0.96);
+    }
+    /* iOS Safariの入力ズーム防止 */
+    input, select, textarea {
+      font-size: 16px !important;
+    }
+    .pb-safe {
+      padding-bottom: max(env(safe-area-inset-bottom), 8px);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+  <!-- モバイルファースト・アプリコンテナ -->
+  <div class="max-w-md mx-auto min-h-screen bg-slate-50 shadow-2xl flex flex-col relative pb-24">
+
+    <!-- ヘッダー -->
+    <header class="bg-navy-900 text-white px-4 py-3.5 sticky top-0 z-30 shadow-md flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="bg-emerald-500 p-2 rounded-xl shadow-inner">
+          <i data-lucide="trophy" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <h1 class="text-base font-black tracking-tight leading-none">SOFTBALL STATS</h1>
+          <p class="text-[10px] text-slate-300 font-medium mt-0.5">個人打撃成績トラッカー</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-800 text-emerald-400 border border-slate-700">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span>端末自動保存</span>
+      </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="flex-1 p-4 space-y-4">
+
+      <!-- ================================================== -->
+      <!-- タブ1: 入力（1試合・複数打席） -->
+      <!-- ================================================== -->
+      <section id="tab-input" class="space-y-4">
+
+        <!-- 入力中のリアルタイム試合成績 -->
+        <div class="bg-gradient-to-br from-navy-900 to-navy-800 text-white rounded-2xl p-4 shadow-md">
+          <div class="flex items-center justify-between text-[11px] text-slate-300 mb-2 font-bold">
+            <span class="flex items-center gap-1">
+              <i data-lucide="activity" class="w-3.5 h-3.5 text-emerald-400"></i>
+              入力中の試合成績
+            </span>
+            <div class="flex items-center gap-1.5">
+              <span id="live-category-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold"></span>
+              <span id="live-pa-badge" class="bg-slate-700/80 px-2 py-0.5 rounded-full text-emerald-400">0打席</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-5 gap-1 text-center divide-x divide-slate-700/80">
+            <div><div class="text-[10px] text-slate-400">打数</div><div id="live-ab" class="text-lg font-extrabold">0</div></div>
+            <div><div class="text-[10px] text-slate-400">安打</div><div id="live-h" class="text-lg font-extrabold text-emerald-400">0</div></div>
+            <div><div class="text-[10px] text-slate-400">打率</div><div id="live-avg" class="text-lg font-extrabold text-amber-400">.000</div></div>
+            <div><div class="text-[10px] text-slate-400">本塁打</div><div id="live-hr" class="text-lg font-extrabold text-orange-400">0</div></div>
+            <div><div class="text-[10px] text-slate-400">打点</div><div id="live-rbi" class="text-lg font-extrabold">0</div></div>
+          </div>
+        </div>
+
+        <!-- 試合情報 -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+          <h2 class="text-xs font-extrabold text-navy-900 flex items-center gap-1.5 border-b border-slate-100 pb-2">
+            <i data-lucide="calendar" class="w-4 h-4 text-emerald-600"></i> 試合情報
+          </h2>
+
+          <div class="grid grid-cols-1 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">日付</label>
+              <input type="date" id="game-date" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="block text-[11px] font-bold text-slate-500">自チーム（所属）</label>
+                <span id="draft-team-hint" class="text-[10px] font-bold"></span>
+              </div>
+              <input type="text" id="game-my-team" list="team-datalist" placeholder="例：〇〇サンダーズ" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-bold text-navy-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">対戦相手</label>
+              <input type="text" id="game-opponent" list="opponent-datalist" placeholder="例：〇〇クラブ" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">球場・大会名</label>
+              <input type="text" id="game-venue" list="venue-datalist" placeholder="例：市営球場 / 春季大会" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+          </div>
+        </div>
+
+        <!-- 1打席入力フォーム（13種・打球方向なし） -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <h2 class="text-xs font-extrabold text-navy-900 flex items-center gap-1.5">
+              <i data-lucide="plus-circle" class="w-4 h-4 text-orange-500"></i> 打席結果を選択
+            </h2>
+            <span id="at-bat-label" class="text-[11px] font-extrabold text-orange-700 bg-orange-50 border border-orange-200 px-2.5 py-0.5 rounded-full">第1打席</span>
+          </div>
+
+          <!-- 安打・本塁打 -->
+          <div>
+            <div class="text-[11px] font-bold text-emerald-700 mb-1.5 flex items-center gap-1">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span> 安打・本塁打
+            </div>
+            <div class="grid grid-cols-3 gap-2 mb-2">
+              <button type="button" onclick="selectResult('単打')" data-result="単打" class="result-btn tap-btn py-3 rounded-xl border-2 border-emerald-200 bg-emerald-50 text-emerald-800 font-bold text-sm transition-all">単打</button>
+              <button type="button" onclick="selectResult('二塁打')" data-result="二塁打" class="result-btn tap-btn py-3 rounded-xl border-2 border-emerald-200 bg-emerald-50 text-emerald-800 font-bold text-sm transition-all">二塁打</button>
+              <button type="button" onclick="selectResult('三塁打')" data-result="三塁打" class="result-btn tap-btn py-3 rounded-xl border-2 border-emerald-200 bg-emerald-50 text-emerald-800 font-bold text-sm transition-all">三塁打</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="selectResult('柵越')" data-result="柵越" class="result-btn tap-btn py-3 rounded-xl border-2 border-orange-300 bg-orange-50 text-orange-800 font-extrabold text-sm transition-all flex items-center justify-center gap-1">
+                <span>柵越</span><span class="text-[10px] opacity-75">(本塁打)</span>
+              </button>
+              <button type="button" onclick="selectResult('走本')" data-result="走本" class="result-btn tap-btn py-3 rounded-xl border-2 border-rose-300 bg-rose-50 text-rose-800 font-extrabold text-sm transition-all flex items-center justify-center gap-1">
+                <span>走本</span><span class="text-[10px] opacity-75">(ランニングHR)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 出塁系 -->
+          <div>
+            <div class="text-[11px] font-bold text-blue-700 mb-1.5 flex items-center gap-1">
+              <span class="w-2 h-2 rounded-full bg-blue-500"></span> 出塁系（四死球・失策）
+            </div>
+            <div class="grid grid-cols-4 gap-2">
+              <button type="button" onclick="selectResult('四球')" data-result="四球" class="result-btn tap-btn py-3 rounded-xl border-2 border-blue-200 bg-blue-50 text-blue-800 font-bold text-sm transition-all">四球</button>
+              <button type="button" onclick="selectResult('死球')" data-result="死球" class="result-btn tap-btn py-3 rounded-xl border-2 border-blue-200 bg-blue-50 text-blue-800 font-bold text-sm transition-all">死球</button>
+              <button type="button" onclick="selectResult('失策出塁')" data-result="失策出塁" class="result-btn tap-btn py-3 rounded-xl border-2 border-blue-200 bg-blue-50 text-blue-800 font-bold text-xs transition-all">失策出塁</button>
+              <button type="button" onclick="selectResult('野選')" data-result="野選" class="result-btn tap-btn py-3 rounded-xl border-2 border-blue-200 bg-blue-50 text-blue-800 font-bold text-sm transition-all">野選</button>
+            </div>
+          </div>
+
+          <!-- アウト・犠打系 -->
+          <div>
+            <div class="text-[11px] font-bold text-slate-600 mb-1.5 flex items-center gap-1">
+              <span class="w-2 h-2 rounded-full bg-slate-500"></span> アウト・犠打系
+            </div>
+            <div class="grid grid-cols-4 gap-2">
+              <button type="button" onclick="selectResult('凡打')" data-result="凡打" class="result-btn tap-btn py-3 rounded-xl border-2 border-slate-200 bg-slate-100 text-slate-700 font-bold text-sm transition-all">凡打</button>
+              <button type="button" onclick="selectResult('三振')" data-result="三振" class="result-btn tap-btn py-3 rounded-xl border-2 border-red-200 bg-red-50 text-red-700 font-bold text-sm transition-all">三振</button>
+              <button type="button" onclick="selectResult('犠打')" data-result="犠打" class="result-btn tap-btn py-3 rounded-xl border-2 border-slate-200 bg-slate-100 text-slate-700 font-bold text-sm transition-all">犠打</button>
+              <button type="button" onclick="selectResult('犠飛')" data-result="犠飛" class="result-btn tap-btn py-3 rounded-xl border-2 border-slate-200 bg-slate-100 text-slate-700 font-bold text-sm transition-all">犠飛</button>
+            </div>
+          </div>
+
+          <!-- 追加項目：打点・盗塁・得点・メモ -->
+          <div class="bg-slate-50 rounded-xl p-3 space-y-3 border border-slate-100">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-500 mb-1">打点</label>
+                <div class="flex items-center justify-between bg-white border border-slate-200 rounded-xl p-1">
+                  <button type="button" onclick="stepVal('rbi', -1, 0, 4)" class="w-9 h-9 rounded-lg bg-slate-100 font-bold text-lg flex items-center justify-center tap-btn">-</button>
+                  <span id="opt-rbi" class="font-extrabold text-base">0</span>
+                  <button type="button" onclick="stepVal('rbi', 1, 0, 4)" class="w-9 h-9 rounded-lg bg-slate-100 font-bold text-lg flex items-center justify-center tap-btn">+</button>
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-500 mb-1">盗塁</label>
+                <div class="flex items-center justify-between bg-white border border-slate-200 rounded-xl p-1">
+                  <button type="button" onclick="stepVal('sb', -1, 0, 3)" class="w-9 h-9 rounded-lg bg-slate-100 font-bold text-lg flex items-center justify-center tap-btn">-</button>
+                  <span id="opt-sb" class="font-extrabold text-base">0</span>
+                  <button type="button" onclick="stepVal('sb', 1, 0, 3)" class="w-9 h-9 rounded-lg bg-slate-100 font-bold text-lg flex items-center justify-center tap-btn">+</button>
+                </div>
+              </div>
+            </div>
+
+            <button type="button" id="opt-run-btn" onclick="toggleRun()" class="w-full py-2.5 px-3 rounded-xl border border-slate-300 bg-white text-slate-600 font-bold text-xs flex items-center justify-center gap-1.5 transition-all tap-btn">
+              <i data-lucide="home" class="w-4 h-4"></i>
+              <span id="opt-run-text">得点：なし</span>
+            </button>
+
+            <div>
+              <input type="text" id="opt-memo" placeholder="メモ（任意：初球打ち、追い込まれてから 等）" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+          </div>
+
+          <button type="button" onclick="addDraftAtBat()" class="w-full py-3.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 tap-btn transition-all">
+            <i data-lucide="plus" class="w-5 h-5 text-emerald-400"></i>
+            <span id="add-at-bat-text">第1打席を追加</span>
+          </button>
+        </div>
+
+        <!-- 入力中の打席一覧 -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between px-1">
+            <h3 class="text-xs font-bold text-slate-600">入力中の打席一覧</h3>
+            <span id="draft-count-label" class="text-[11px] font-bold text-slate-400">0打席</span>
+          </div>
+          <div id="draft-at-bats-list" class="space-y-2"></div>
+        </div>
+
+        <!-- 試合保存ボタン -->
+        <div class="pt-1 space-y-2">
+          <button type="button" onclick="saveCurrentGame()" class="w-full py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base shadow-lg flex items-center justify-center gap-2 tap-btn transition-all">
+            <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+            <span id="save-game-btn-text">この試合を保存（0打席）</span>
+          </button>
+        </div>
+
+      </section>
+
+      <!-- ================================================== -->
+      <!-- タブ2: 一括（過年度成績の一括入力） -->
+      <!-- ================================================== -->
+      <section id="tab-bulk" class="hidden space-y-4">
+
+        <div class="bg-gradient-to-br from-indigo-900 to-navy-900 text-white rounded-2xl p-4 shadow-md space-y-1">
+          <h2 class="text-sm font-black flex items-center gap-2">
+            <i data-lucide="layers" class="w-4 h-4 text-amber-400"></i> 過年度成績の一括入力
+          </h2>
+          <p class="text-[11px] text-slate-300 leading-relaxed">
+            過去のシーズンや大会の合計成績をまとめて登録できます。登録したデータは通算・年度別・チーム別・主所属／助っ人判定に完全統合されます。
+          </p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">対象年度（西暦）</label>
+              <input type="number" id="bulk-year" min="1990" max="2100" value="2025" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-2 text-sm font-bold text-center focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+            <div class="col-span-2">
+              <div class="flex items-center justify-between mb-1">
+                <label class="block text-[11px] font-bold text-slate-500">自チーム（所属）</label>
+                <span id="bulk-role-hint" class="text-[10px] font-bold"></span>
+              </div>
+              <input type="text" id="bulk-team" list="team-datalist" placeholder="例：〇〇サンダーズ" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 mb-1">ラベル・メモ</label>
+            <input type="text" id="bulk-memo" placeholder="例：2025年度 リーグ戦通算" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+
+          <div class="border-t border-slate-100 pt-3 grid grid-cols-4 gap-2">
+            <div><label class="block text-[10px] font-bold text-slate-500 mb-1">打数</label><input type="number" id="b-ab" min="0" value="0" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-2 py-2 text-sm font-bold text-center"></div>
+            <div><label class="block text-[10px] font-bold text-emerald-700 mb-1">単打</label><input type="number" id="b-1b" min="0" value="0" class="w-full rounded-xl border border-emerald-200 bg-emerald-50/40 px-2 py-2 text-sm font-bold text-center"></div>
+            <div><label class="block text-[10px] font-bold text-emerald-700 mb-1">二塁打</label><input type="number" id="b-2b" min="0" value="0" class="w-full rounded-xl border border-emerald-200 bg-emerald-50/40 px-2 py-2 text-sm font-bold text-center"></div>
+            <div><label class="block text-[10px] font-bold text-emerald-700 mb-1">三塁打</label><input type="number" id="b-3b" min="0" value="0" class="w-full rounded-xl border border-emerald-200 bg-emerald-50/40 px-2 py-2 text-sm font-bold text-center"></div>
+
+            <div><label class="block text-[10px] font-bold text-orange-700 mb-1">本塁打(柵越)</label><input type="number" id="b-hr-fence" min="0" value="0" class="w-full rounded-xl border border-orange-200 bg-orange-50/50 px-2 py-2 text-sm font-bold text-center"></div>
+            <div><label class="block text-[10px] font-bold text-rose-700 mb-1">本塁打(走本)</label><input type="number" id="b-hr-ip" min="0" value="0" class="w-full rounded-xl border border-rose-200 bg-rose-50/50 px-2 py-2 text-sm font-bold text-center"></div>
+            <div><label class="block text-[10px] font-bold text-blue-700 mb-1">四球</label><input type="number" id="b-bb" min="0" value="0" class="w-full rounded-xl border border-blue-200 bg-blue-50/40 px-2 py-2 text-sm font-bold text-center"></div>
+            <div><label class="block text-[10px] font-bold text-blue-700 mb-1">死球</label><input type="number" id="b-hbp" min="0" value="0" class="w-full rounded-xl border border-blue-200 bg-blue-50/40 px-2 py-2 text-sm font-bold text-center"></div>
+
+            <div><label class="block text-[10px] font-bold text-red-700 mb-1">三振</label><input type="number" id="b-so" min="0" value="0" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-2 py-2 text-sm font-bold text-center"></div>
+            <div><label class="block text-[10px] font-bold text-slate-500 mb-1">犠打</label><input type="number" id="b-sh" min="0" value="0" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-2 py-2 text-sm font-bold text-center"></div>
+            <div><label class="block text-[10px] font-bold text-slate-500 mb-1">犠飛</label><input type="number" id="b-sf" min="0" value="0" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-2 py-2 text-sm font-bold text-center"></div>
+            <div><label class="block text-[10px] font-bold text-slate-500 mb-1">失策出塁</label><input type="number" id="b-err" min="0" value="0" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-2 py-2 text-sm font-bold text-center"></div>
+
+            <div><label class="block text-[10px] font-bold text-slate-500 mb-1">野選</label><input type="number" id="b-fc" min="0" value="0" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-2 py-2 text-sm font-bold text-center"></div>
+            <div><label class="block text-[10px] font-bold text-amber-700 mb-1">打点</label><input type="number" id="b-rbi" min="0" value="0" class="w-full rounded-xl border border-amber-200 bg-amber-50/40 px-2 py-2 text-sm font-bold text-center"></div>
+            <div><label class="block text-[10px] font-bold text-amber-700 mb-1">得点</label><input type="number" id="b-r" min="0" value="0" class="w-full rounded-xl border border-amber-200 bg-amber-50/40 px-2 py-2 text-sm font-bold text-center"></div>
+            <div><label class="block text-[10px] font-bold text-amber-700 mb-1">盗塁</label><input type="number" id="b-sb" min="0" value="0" class="w-full rounded-xl border border-amber-200 bg-amber-50/40 px-2 py-2 text-sm font-bold text-center"></div>
+          </div>
+
+          <!-- リアルタイム整合性プレビュー -->
+          <div id="bulk-preview-box" class="rounded-xl p-3 text-xs bg-amber-50 border border-amber-200 text-amber-900 space-y-1">
+            <div id="bulk-preview-text" class="font-bold"></div>
+            <div id="bulk-preview-warn" class="hidden text-red-700 font-extrabold"></div>
+          </div>
+
+          <button type="button" onclick="saveBulkRecord()" class="w-full py-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow-lg flex items-center justify-center gap-2 tap-btn">
+            <i data-lucide="save" class="w-5 h-5"></i> 過年度成績を一括登録する
+          </button>
+        </div>
+
+      </section>
+
+      <!-- ================================================== -->
+      <!-- タブ3: 成績（3軸フィルター & 比較表） -->
+      <!-- ================================================== -->
+      <section id="tab-stats" class="hidden space-y-4">
+
+        <!-- 3軸フィルター -->
+        <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200 space-y-2.5">
+          <div>
+            <div class="text-[10px] font-bold text-slate-400 mb-1 px-0.5">年度</div>
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="stats-year-pills"></div>
+          </div>
+          <div class="border-t border-slate-100 pt-2">
+            <div class="text-[10px] font-bold text-slate-400 mb-1 px-0.5">区分（主所属 / 助っ人 / 未分類）</div>
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="stats-cat-pills"></div>
+          </div>
+          <div class="border-t border-slate-100 pt-2">
+            <div class="text-[10px] font-bold text-slate-400 mb-1 px-0.5">所属チーム</div>
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="stats-team-pills"></div>
+          </div>
+        </div>
+
+        <div id="stats-empty" class="hidden text-center py-12 px-4 bg-white rounded-2xl border border-dashed border-slate-300 space-y-3">
+          <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400">
+            <i data-lucide="bar-chart-3" class="w-6 h-6"></i>
+          </div>
+          <div class="text-sm font-bold text-slate-700">該当する成績データがありません</div>
+          <p class="text-xs text-slate-400">「入力」または「一括」タブから成績を登録してください。</p>
+        </div>
+
+        <div id="stats-content" class="space-y-4">
+          <div class="flex items-center justify-between px-1 gap-2">
+            <h2 id="stats-period-title" class="text-xs font-extrabold text-navy-900 truncate">通算成績</h2>
+            <span id="stats-period-games" class="shrink-0 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">0件</span>
+          </div>
+
+          <!-- KPIカード -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="bg-navy-900 text-white rounded-2xl p-4 shadow-md">
+              <div class="text-[11px] text-slate-300 font-bold">打率 (AVG)</div>
+              <div id="stat-avg" class="text-3xl font-black tracking-tight text-amber-400 mt-1">.000</div>
+              <div id="stat-h-ab" class="text-[11px] text-slate-400 mt-1">0安打 / 0打数</div>
+            </div>
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+              <div class="text-[11px] text-slate-500 font-bold">OPS (出塁+長打)</div>
+              <div id="stat-ops" class="text-3xl font-black tracking-tight text-navy-900 mt-1">.000</div>
+              <div id="stat-pa-text" class="text-[11px] text-emerald-600 font-bold mt-1">0打席</div>
+            </div>
+            <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200">
+              <div class="text-[10px] text-slate-500 font-bold">出塁率 (OBP)</div>
+              <div id="stat-obp" class="text-xl font-extrabold text-blue-600 mt-0.5">.000</div>
+            </div>
+            <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200">
+              <div class="text-[10px] text-slate-500 font-bold">長打率 (SLG)</div>
+              <div id="stat-slg" class="text-xl font-extrabold text-orange-500 mt-0.5">.000</div>
+            </div>
+          </div>
+
+          <!-- 本塁打内訳 -->
+          <div class="bg-gradient-to-r from-orange-50 to-rose-50 rounded-2xl p-3.5 border border-orange-200 flex items-center gap-2.5">
+            <div class="bg-orange-500 text-white p-2 rounded-xl shrink-0">
+              <i data-lucide="zap" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <div class="text-[10px] font-bold text-orange-700">本塁打内訳（柵越 / 走本）</div>
+              <div id="stat-hr-breakdown" class="text-sm font-black text-navy-900">0本（柵越 0 / 走本 0）</div>
+            </div>
+          </div>
+
+          <!-- その他KPIグリッド -->
+          <div class="grid grid-cols-3 gap-2 text-center" id="stats-sub-kpis"></div>
+
+          <!-- 比較表1: 主所属 vs 助っ人 -->
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-2.5">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+              <h3 class="text-xs font-extrabold text-navy-900">主所属 vs 助っ人 比較</h3>
+              <button type="button" onclick="switchTab('affil')" class="text-[10px] font-bold text-emerald-600 underline">所属設定</button>
+            </div>
+            <div class="overflow-x-auto -mx-2 px-2">
+              <table class="w-full text-xs text-center border-collapse min-w-[380px]">
+                <thead>
+                  <tr class="text-[10px] text-slate-500 font-bold border-b border-slate-200 bg-slate-50">
+                    <th class="py-2 px-1 text-left">区分</th>
+                    <th class="py-2 px-1">件数</th>
+                    <th class="py-2 px-1">打数</th>
+                    <th class="py-2 px-1">安打</th>
+                    <th class="py-2 px-1">打率</th>
+                    <th class="py-2 px-1">本(柵/走)</th>
+                    <th class="py-2 px-1">打点</th>
+                    <th class="py-2 px-1">OPS</th>
+                  </tr>
+                </thead>
+                <tbody id="tbl-role-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 比較表2: 年度別成績一覧 -->
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-2.5">
+            <h3 class="text-xs font-extrabold text-navy-900 border-b border-slate-100 pb-2">年度別成績一覧</h3>
+            <div class="overflow-x-auto -mx-2 px-2">
+              <table class="w-full text-xs text-center border-collapse min-w-[380px]">
+                <thead>
+                  <tr class="text-[10px] text-slate-500 font-bold border-b border-slate-200 bg-slate-50">
+                    <th class="py-2 px-1 text-left">年度</th>
+                    <th class="py-2 px-1">件数</th>
+                    <th class="py-2 px-1">打数</th>
+                    <th class="py-2 px-1">安打</th>
+                    <th class="py-2 px-1">打率</th>
+                    <th class="py-2 px-1">本(柵/走)</th>
+                    <th class="py-2 px-1">打点</th>
+                    <th class="py-2 px-1">OPS</th>
+                  </tr>
+                </thead>
+                <tbody id="tbl-year-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 比較表3: 所属チーム別成績一覧 -->
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-2.5">
+            <h3 class="text-xs font-extrabold text-navy-900 border-b border-slate-100 pb-2">所属チーム別成績一覧</h3>
+            <div class="overflow-x-auto -mx-2 px-2">
+              <table class="w-full text-xs text-center border-collapse min-w-[380px]">
+                <thead>
+                  <tr class="text-[10px] text-slate-500 font-bold border-b border-slate-200 bg-slate-50">
+                    <th class="py-2 px-1 text-left">チーム名</th>
+                    <th class="py-2 px-1">件数</th>
+                    <th class="py-2 px-1">打数</th>
+                    <th class="py-2 px-1">安打</th>
+                    <th class="py-2 px-1">打率</th>
+                    <th class="py-2 px-1">本(柵/走)</th>
+                    <th class="py-2 px-1">打点</th>
+                    <th class="py-2 px-1">OPS</th>
+                  </tr>
+                </thead>
+                <tbody id="tbl-team-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ================================================== -->
+      <!-- タブ4: 履歴 -->
+      <!-- ================================================== -->
+      <section id="tab-history" class="hidden space-y-4">
+
+        <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200 space-y-2.5">
+          <div>
+            <div class="text-[10px] font-bold text-slate-400 mb-1 px-0.5">年度</div>
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="hist-year-pills"></div>
+          </div>
+          <div class="border-t border-slate-100 pt-2">
+            <div class="text-[10px] font-bold text-slate-400 mb-1 px-0.5">区分</div>
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="hist-cat-pills"></div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between px-1">
+          <h2 class="text-xs font-extrabold text-navy-900">記録履歴一覧</h2>
+          <span id="hist-count-label" class="text-[11px] font-bold text-slate-400">0件</span>
+        </div>
+
+        <div id="history-list" class="space-y-2.5"></div>
+
+      </section>
+
+      <!-- ================================================== -->
+      <!-- タブ5: 所属（年度別の主所属チーム設定） -->
+      <!-- ================================================== -->
+      <section id="tab-affil" class="hidden space-y-4">
+
+        <div class="bg-gradient-to-br from-navy-900 to-navy-800 text-white rounded-2xl p-4 shadow-md space-y-1">
+          <h2 class="text-sm font-black flex items-center gap-2">
+            <i data-lucide="shield" class="w-4 h-4 text-emerald-400"></i> 年度別の主所属チーム設定
+          </h2>
+          <p class="text-[11px] text-slate-300 leading-relaxed">
+            年度ごとの「主所属チーム」を登録すると、試合や一括データの自チームが一致すれば<strong class="text-emerald-300">主所属</strong>、それ以外は<strong class="text-purple-300">助っ人</strong>として自動分類されます。
+          </p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+          <h3 class="text-xs font-extrabold text-navy-900 border-b border-slate-100 pb-2">主所属チームを登録・更新</h3>
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">年度</label>
+              <input type="number" id="affil-year" min="1990" max="2100" placeholder="2026" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-2 text-sm font-bold text-center">
+            </div>
+            <div class="col-span-2">
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">主所属チーム名</label>
+              <input type="text" id="affil-team" list="team-datalist" placeholder="例：〇〇サンダーズ" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-bold">
+            </div>
+          </div>
+          <button type="button" onclick="savePrimaryTeam()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm flex items-center justify-center gap-1.5 tap-btn">
+            <i data-lucide="save" class="w-4 h-4"></i> この年度の主所属を保存
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+          <h3 class="text-xs font-extrabold text-navy-900 border-b border-slate-100 pb-2">登録済みの主所属チーム</h3>
+          <div id="affil-list" class="space-y-2"></div>
+        </div>
+
+      </section>
+
+      <!-- ================================================== -->
+      <!-- タブ6: 管理（バージョン・バックアップ・CSV・共有・削除） -->
+      <!-- ================================================== -->
+      <section id="tab-manage" class="hidden space-y-4">
+
+        <!-- 保存状況・バージョン表示カード -->
+        <div class="bg-navy-900 text-white rounded-2xl p-4 shadow-md space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-700/80 pb-2">
+            <span class="text-xs font-bold text-slate-300 flex items-center gap-1.5">
+              <i data-lucide="info" class="w-4 h-4 text-emerald-400"></i> 保存状況
+            </span>
+            <span id="manage-app-version" class="text-[11px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 px-2.5 py-0.5 rounded-full">v1.0.0</span>
+          </div>
+          <div class="grid grid-cols-4 text-center divide-x divide-slate-700">
+            <div>
+              <div class="text-[10px] text-slate-400 font-bold">試合</div>
+              <div id="manage-games-count" class="text-xl font-black text-emerald-400 mt-0.5">0</div>
+            </div>
+            <div>
+              <div class="text-[10px] text-slate-400 font-bold">一括</div>
+              <div id="manage-bulk-count" class="text-xl font-black text-indigo-300 mt-0.5">0</div>
+            </div>
+            <div>
+              <div class="text-[10px] text-slate-400 font-bold">チーム</div>
+              <div id="manage-teams-count" class="text-xl font-black text-blue-300 mt-0.5">0</div>
+            </div>
+            <div>
+              <div class="text-[10px] text-slate-400 font-bold">主所属</div>
+              <div id="manage-affil-count" class="text-xl font-black text-amber-400 mt-0.5">0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- バックアップ・書き出し -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+          <h2 class="text-xs font-extrabold text-navy-900 flex items-center gap-1.5 border-b border-slate-100 pb-2">
+            <i data-lucide="database" class="w-4 h-4 text-emerald-600"></i> バックアップ・書き出し
+          </h2>
+          <button type="button" onclick="exportJsonBackup()" class="w-full py-3.5 px-4 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-bold text-sm flex items-center justify-between shadow-sm tap-btn">
+            <span class="flex items-center gap-2"><i data-lucide="download" class="w-4 h-4 text-emerald-400"></i> JSONバックアップを書き出し</span>
+            <span class="text-[10px] bg-slate-800 px-2 py-0.5 rounded text-slate-300">復元用</span>
+          </button>
+
+          <label class="w-full py-3.5 px-4 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 font-bold text-sm flex items-center justify-between cursor-pointer tap-btn">
+            <span class="flex items-center gap-2"><i data-lucide="upload" class="w-4 h-4 text-blue-600"></i> JSONバックアップから復元</span>
+            <span class="text-[10px] bg-blue-100 px-2 py-0.5 rounded text-blue-700">互換対応</span>
+            <input type="file" id="json-import-input" accept=".json,application/json" class="hidden" onchange="importJsonBackup(event)">
+          </label>
+
+          <button type="button" onclick="exportCsv()" class="w-full py-3.5 px-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold text-sm flex items-center justify-between tap-btn">
+            <span class="flex items-center gap-2"><i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i> CSV出力（Excel対応）</span>
+            <span class="text-[10px] bg-emerald-100 px-2 py-0.5 rounded text-emerald-700">UTF-8 BOM</span>
+          </button>
+        </div>
+
+        <!-- 他の人への共有案内 -->
+        <div class="bg-gradient-to-br from-emerald-50 to-teal-50 rounded-2xl p-4 shadow-sm border border-emerald-200 space-y-2.5">
+          <h2 class="text-xs font-extrabold text-emerald-900 flex items-center gap-1.5">
+            <i data-lucide="share-2" class="w-4 h-4 text-emerald-600"></i> 他の人に共有する（各自の個人利用）
+          </h2>
+          <p class="text-[11px] text-emerald-800 leading-relaxed">
+            データは各自のブラウザ（localStorage）に独立して保存されます。GitHub Pagesの固定URLを共有すれば、今後のアップデートも各自のデータを消さずに自動で反映されます。
+          </p>
+          <button type="button" onclick="copyAppUrl()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm flex items-center justify-center gap-2 tap-btn">
+            <i data-lucide="copy" class="w-4 h-4"></i> 現在のページURLをコピー
+          </button>
+        </div>
+
+        <!-- 全データ削除 -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-red-100 space-y-2">
+          <h3 class="text-xs font-bold text-red-600 flex items-center gap-1.5">
+            <i data-lucide="trash-2" class="w-4 h-4"></i> 危険な操作
+          </h3>
+          <button type="button" onclick="openClearAllModal()" class="w-full py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 font-bold text-xs tap-btn">
+            全データを削除する
+          </button>
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- 下部固定 6タブナビゲーション -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 backdrop-blur-md border-t border-slate-200 z-40 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] pb-safe">
+      <div class="grid grid-cols-6">
+        <button type="button" onclick="switchTab('input')" id="nav-input" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-navy-900 font-bold">
+          <i data-lucide="pen-square" class="w-5 h-5"></i>
+          <span class="text-[10px]">入力</span>
+        </button>
+        <button type="button" onclick="switchTab('bulk')" id="nav-bulk" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-slate-400 font-bold">
+          <i data-lucide="layers" class="w-5 h-5"></i>
+          <span class="text-[10px]">一括</span>
+        </button>
+        <button type="button" onclick="switchTab('stats')" id="nav-stats" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-slate-400 font-bold">
+          <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+          <span class="text-[10px]">成績</span>
+        </button>
+        <button type="button" onclick="switchTab('history')" id="nav-history" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-slate-400 font-bold">
+          <i data-lucide="history" class="w-5 h-5"></i>
+          <span class="text-[10px]">履歴</span>
+        </button>
+        <button type="button" onclick="switchTab('affil')" id="nav-affil" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-slate-400 font-bold">
+          <i data-lucide="shield" class="w-5 h-5"></i>
+          <span class="text-[10px]">所属</span>
+        </button>
+        <button type="button" onclick="switchTab('manage')" id="nav-manage" class="nav-btn py-2.5 flex flex-col items-center gap-0.5 text-slate-400 font-bold">
+          <i data-lucide="settings" class="w-5 h-5"></i>
+          <span class="text-[10px]">管理</span>
+        </button>
+      </div>
+    </nav>
+
+  </div>
+
+  <!-- 候補リスト -->
+  <datalist id="team-datalist"></datalist>
+  <datalist id="opponent-datalist"></datalist>
+  <datalist id="venue-datalist"></datalist>
+
+  <!-- 詳細モーダル -->
+  <div id="detail-modal" class="fixed inset-0 bg-navy-950/60 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-md w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <div class="min-w-0 pr-2">
+          <div id="detail-date" class="text-[11px] font-bold text-slate-400"></div>
+          <h3 id="detail-title" class="text-base font-black text-navy-900 truncate"></h3>
+        </div>
+        <button type="button" onclick="closeDetailModal()" class="p-2 rounded-full bg-slate-200 text-slate-600 shrink-0 tap-btn">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="detail-body" class="p-4 overflow-y-auto space-y-3 flex-1"></div>
+      <div class="p-4 border-t border-slate-100 flex gap-2">
+        <button type="button" id="detail-delete-btn" class="px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 font-bold text-xs flex items-center gap-1.5 tap-btn">
+          <i data-lucide="trash-2" class="w-4 h-4"></i> 記録を削除
+        </button>
+        <button type="button" onclick="closeDetailModal()" class="flex-1 py-3 rounded-xl bg-navy-900 text-white font-bold text-xs tap-btn">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 汎用確認モーダル（alert/confirm代替） -->
+  <div id="confirm-modal" class="fixed inset-0 bg-navy-950/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xs w-full p-5 shadow-2xl space-y-4">
+      <h3 id="confirm-title" class="text-base font-bold text-navy-900">確認</h3>
+      <p id="confirm-desc" class="text-xs text-slate-600 leading-relaxed"></p>
+      <div class="flex gap-2">
+        <button type="button" onclick="closeConfirmModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs tap-btn">キャンセル</button>
+        <button type="button" id="confirm-exec-btn" class="flex-1 py-2.5 rounded-xl bg-red-600 text-white font-bold text-xs tap-btn">実行</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-navy-900 text-white text-xs font-bold shadow-xl flex items-center gap-2 opacity-0 pointer-events-none transition-all duration-300 whitespace-nowrap">
+    <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400" id="toast-icon"></i>
+    <span id="toast-msg"></span>
+  </div>
+
+  <script>
+    // ==========================================
+    // バージョン・保存キー定数（変更しないことで継続更新時にデータ保持）
+    // ==========================================
+    const APP_VERSION = 'v1.0.0';
+    const STORAGE_KEY = 'sb_batting_tracker_stable';
+
+    const HR_RESULTS = ['柵越', '走本'];
+    const HIT_RESULTS = ['単打', '二塁打', '三塁打', '柵越', '走本'];
+
+    let state = {
+      records: [],       // { id, type: 'game'|'bulk', date, year, myTeam, opponent, venue, memo, atBats|totals }
+      primaryTeams: {},  // { "2026": "〇〇サンダーズ" }
+      candidates: { teams: [], opponents: [], venues: [] }
+    };
+
+    let draftGame = {
+      date: getTodayStr(),
+      myTeam: '',
+      opponent: '',
+      venue: '',
+      atBats: []
+    };
+
+    let paForm = { result: '', rbi: 0, sb: 0, run: false };
+    let statsFilter = { year: 'all', cat: 'all', team: 'all' };
+    let histFilter = { year: 'all', cat: 'all' };
+    let confirmCallback = null;
+
+    // ==========================================
+    // 初期化
+    // ==========================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      autoFillTeamForDate(draftGame.date);
+
+      document.getElementById('game-date').value = draftGame.date;
+      document.getElementById('game-my-team').value = draftGame.myTeam;
+      document.getElementById('affil-year').value = String(new Date().getFullYear());
+      document.getElementById('manage-app-version').textContent = APP_VERSION;
+
+      refreshDatalists();
+      renderDraftAtBats();
+      updateLivePreview();
+      updateDraftRoleHint();
+      updateBulkPreview();
+      updateBulkRoleHint();
+      initEventListeners();
+      if (window.lucide) lucide.createIcons();
+    });
+
+    function initEventListeners() {
+      document.getElementById('game-date').addEventListener('change', (e) => {
+        draftGame.date = e.target.value || getTodayStr();
+        autoFillTeamForDate(draftGame.date);
+        document.getElementById('game-my-team').value = draftGame.myTeam;
+        updateDraftRoleHint();
+      });
+      document.getElementById('game-my-team').addEventListener('input', (e) => {
+        draftGame.myTeam = e.target.value;
+        updateDraftRoleHint();
+      });
+      document.getElementById('game-opponent').addEventListener('input', (e) => {
+        draftGame.opponent = e.target.value;
+      });
+      document.getElementById('game-venue').addEventListener('input', (e) => {
+        draftGame.venue = e.target.value;
+      });
+
+      const bulkIds = ['bulk-year', 'bulk-team', 'b-ab', 'b-1b', 'b-2b', 'b-3b', 'b-hr-fence', 'b-hr-ip', 'b-bb', 'b-hbp', 'b-so', 'b-sh', 'b-sf', 'b-err', 'b-fc', 'b-rbi', 'b-r', 'b-sb'];
+      bulkIds.forEach(id => {
+        document.getElementById(id).addEventListener('input', () => {
+          updateBulkPreview();
+          if (id === 'bulk-year' || id === 'bulk-team') updateBulkRoleHint();
+        });
+      });
+    }
+
+    function getTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    // ==========================================
+    // データ互換補完（旧データ・欠損バックアップ安全読込）
+    // ==========================================
+    function normalizeState(raw) {
+      const safe = raw && typeof raw === 'object' ? raw : {};
+      const records = Array.isArray(safe.records)
+        ? safe.records.map((rec, idx) => normalizeRecord(rec, idx)).filter(Boolean)
+        : [];
+      const primaryTeams = {};
+      if (safe.primaryTeams && typeof safe.primaryTeams === 'object') {
+        Object.entries(safe.primaryTeams).forEach(([k, v]) => {
+          const year = String(k || '').trim();
+          const team = String(v || '').trim();
+          if (year && team) primaryTeams[year] = team;
+        });
+      }
+      const cand = safe.candidates && typeof safe.candidates === 'object' ? safe.candidates : {};
+      const candidates = {
+        teams: Array.isArray(cand.teams) ? cand.teams.map(x => String(x || '').trim()).filter(Boolean) : [],
+        opponents: Array.isArray(cand.opponents) ? cand.opponents.map(x => String(x || '').trim()).filter(Boolean) : [],
+        venues: Array.isArray(cand.venues) ? cand.venues.map(x => String(x || '').trim()).filter(Boolean) : []
+      };
+      return { records, primaryTeams, candidates };
+    }
+
+    function normalizeRecord(rec, idx) {
+      if (!rec || typeof rec !== 'object') return null;
+      const type = rec.type === 'bulk' ? 'bulk' : 'game';
+      const id = rec.id !== undefined ? Number(rec.id) || (Date.now() + idx) : (Date.now() + idx);
+      const myTeam = String(rec.myTeam || '').trim();
+      const memo = String(rec.memo || '').trim();
+
+      if (type === 'bulk') {
+        const year = String(rec.year || (rec.date ? String(rec.date).slice(0, 4) : '') || new Date().getFullYear());
+        const t = rec.totals && typeof rec.totals === 'object' ? rec.totals : {};
+        return {
+          id,
+          type: 'bulk',
+          year,
+          date: String(rec.date || `${year}-12-31`),
+          myTeam,
+          opponent: '',
+          venue: '',
+          memo: memo || `${year}年度 一括登録`,
+          totals: {
+            ab: toNonNegInt(t.ab), b1: toNonNegInt(t.b1), b2: toNonNegInt(t.b2), b3: toNonNegInt(t.b3),
+            hrFence: toNonNegInt(t.hrFence), hrInside: toNonNegInt(t.hrInside),
+            bb: toNonNegInt(t.bb), hbp: toNonNegInt(t.hbp), so: toNonNegInt(t.so),
+            sh: toNonNegInt(t.sh), sf: toNonNegInt(t.sf), err: toNonNegInt(t.err), fc: toNonNegInt(t.fc),
+            rbi: toNonNegInt(t.rbi), r: toNonNegInt(t.r), sb: toNonNegInt(t.sb)
+          }
+        };
+      }
+
+      const rawAtBats = Array.isArray(rec.atBats)
+        ? rec.atBats
+        : (Array.isArray(rec.plateAppearances) ? rec.plateAppearances : []);
+      const atBats = rawAtBats.map((ab, i) => ({
+        id: ab && ab.id !== undefined ? ab.id : (id + i + 1),
+        result: String((ab && ab.result) || '凡打'),
+        rbi: toNonNegInt(ab && ab.rbi),
+        sb: toNonNegInt(ab && ab.sb),
+        run: Boolean(ab && ab.run),
+        memo: String((ab && ab.memo) || '').trim()
+      }));
+
+      return {
+        id,
+        type: 'game',
+        date: String(rec.date || getTodayStr()),
+        myTeam,
+        opponent: String(rec.opponent || '対戦相手未入力').trim(),
+        venue: String(rec.venue || '').trim(),
+        memo,
+        atBats
+      };
+    }
+
+    function toNonNegInt(v) {
+      const n = Number(v);
+      return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          state = normalizeState(JSON.parse(raw));
+        }
+      } catch (e) {
+        console.error('loadState error:', e);
+        state = { records: [], primaryTeams: {}, candidates: { teams: [], opponents: [], venues: [] } };
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('端末の保存容量が不足している可能性があります', 'error');
+      }
+      refreshDatalists();
+    }
+
+    function addCandidate(type, val) {
+      const v = String(val || '').trim();
+      if (!v) return;
+      state.candidates[type] = [v, ...state.candidates[type].filter(x => x !== v)].slice(0, 30);
+    }
+
+    function refreshDatalists() {
+      const teamSet = new Set([
+        ...Object.values(state.primaryTeams).filter(Boolean),
+        ...state.candidates.teams,
+        ...state.records.map(r => (r.myTeam || '').trim()).filter(Boolean)
+      ]);
+      const oppSet = new Set([
+        ...state.candidates.opponents,
+        ...state.records.map(r => (r.opponent || '').trim()).filter(Boolean)
+      ]);
+      const venueSet = new Set([
+        ...state.candidates.venues,
+        ...state.records.map(r => (r.venue || '').trim()).filter(Boolean)
+      ]);
+      document.getElementById('team-datalist').innerHTML = [...teamSet].map(v => `<option value="${esc(v)}">`).join('');
+      document.getElementById('opponent-datalist').innerHTML = [...oppSet].map(v => `<option value="${esc(v)}">`).join('');
+      document.getElementById('venue-datalist').innerHTML = [...venueSet].map(v => `<option value="${esc(v)}">`).join('');
+    }
+
+    function getYearOf(rec) {
+      if (rec.type === 'bulk' && rec.year) return String(rec.year);
+      if (rec.date && /^\d{4}/.test(String(rec.date))) return String(rec.date).slice(0, 4);
+      return '未設定';
+    }
+
+    function getTeamOf(rec) {
+      const t = String(rec.myTeam || '').trim();
+      return t || '未設定';
+    }
+
+    function getCategoryOf(rec) {
+      const y = getYearOf(rec);
+      const primary = String(state.primaryTeams[y] || '').trim();
+      const myTeam = String(rec.myTeam || '').trim();
+      if (!primary || !myTeam) return 'unset';
+      return myTeam === primary ? 'primary' : 'guest';
+    }
+
+    function getCatLabel(cat) {
+      if (cat === 'primary') return '主所属';
+      if (cat === 'guest') return '助っ人';
+      return '未分類';
+    }
+
+    function getCatBadgeCls(cat) {
+      if (cat === 'primary') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+      if (cat === 'guest') return 'bg-purple-50 text-purple-700 border-purple-200';
+      return 'bg-slate-100 text-slate-600 border-slate-200';
+    }
+
+    function autoFillTeamForDate(dateStr) {
+      const y = String(dateStr || '').slice(0, 4);
+      const primary = String(state.primaryTeams[y] || '').trim();
+      if (primary && (!draftGame.myTeam || !draftGame.myTeam.trim())) {
+        draftGame.myTeam = primary;
+      }
+    }
+
+    // ==========================================
+    // タブ切り替え
+    // ==========================================
+    function switchTab(tab) {
+      ['input', 'bulk', 'stats', 'history', 'affil', 'manage'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        const nav = document.getElementById(`nav-${t}`);
+        if (t === tab) {
+          nav.classList.remove('text-slate-400');
+          nav.classList.add('text-navy-900');
+        } else {
+          nav.classList.remove('text-navy-900');
+          nav.classList.add('text-slate-400');
+        }
+      });
+
+      if (tab === 'input') updateDraftRoleHint();
+      if (tab === 'bulk') { updateBulkPreview(); updateBulkRoleHint(); }
+      if (tab === 'stats') renderStats();
+      if (tab === 'history') renderHistory();
+      if (tab === 'affil') renderAffil();
+      if (tab === 'manage') renderManage();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // ==========================================
+    // 指標計算
+    // ==========================================
+    function emptyMetrics() {
+      return {
+        count: 0, pa: 0, ab: 0, h: 0,
+        b1: 0, b2: 0, b3: 0,
+        hr: 0, hrFence: 0, hrInside: 0,
+        tb: 0, bb: 0, hbp: 0, so: 0, sh: 0, sf: 0, err: 0, fc: 0,
+        rbi: 0, r: 0, sb: 0
+      };
+    }
+
+    function addAtBatToMetrics(m, ab) {
+      m.pa++;
+      m.rbi += Number(ab.rbi || 0);
+      m.sb += Number(ab.sb || 0);
+      if (ab.run) m.r++;
+
+      switch (ab.result) {
+        case '単打': m.b1++; m.h++; m.ab++; m.tb += 1; break;
+        case '二塁打': m.b2++; m.h++; m.ab++; m.tb += 2; break;
+        case '三塁打': m.b3++; m.h++; m.ab++; m.tb += 3; break;
+        case '柵越': m.hrFence++; m.hr++; m.h++; m.ab++; m.tb += 4; break;
+        case '走本': m.hrInside++; m.hr++; m.h++; m.ab++; m.tb += 4; break;
+        case '四球': m.bb++; break;
+        case '死球': m.hbp++; break;
+        case '失策出塁': m.err++; m.ab++; break;
+        case '野選': m.fc++; m.ab++; break;
+        case '三振': m.so++; m.ab++; break;
+        case '犠打': m.sh++; break;
+        case '犠飛': m.sf++; break;
+        default: m.ab++; break;
+      }
+    }
+
+    function calcRecordListMetrics(records) {
+      const m = emptyMetrics();
+      records.forEach(rec => {
+        m.count++;
+        if (rec.type === 'bulk') {
+          const d = rec.totals || {};
+          const b1 = Number(d.b1 || 0);
+          const b2 = Number(d.b2 || 0);
+          const b3 = Number(d.b3 || 0);
+          const hrFence = Number(d.hrFence || 0);
+          const hrInside = Number(d.hrInside || 0);
+          const hr = hrFence + hrInside;
+          const h = b1 + b2 + b3 + hr;
+          const ab = Number(d.ab || 0);
+          const bb = Number(d.bb || 0);
+          const hbp = Number(d.hbp || 0);
+          const sh = Number(d.sh || 0);
+          const sf = Number(d.sf || 0);
+
+          m.pa += ab + bb + hbp + sh + sf;
+          m.ab += ab;
+          m.h += h;
+          m.b1 += b1;
+          m.b2 += b2;
+          m.b3 += b3;
+          m.hr += hr;
+          m.hrFence += hrFence;
+          m.hrInside += hrInside;
+          m.tb += b1 + b2 * 2 + b3 * 3 + hr * 4;
+          m.bb += bb;
+          m.hbp += hbp;
+          m.so += Number(d.so || 0);
+          m.sh += sh;
+          m.sf += sf;
+          m.err += Number(d.err || 0);
+          m.fc += Number(d.fc || 0);
+          m.rbi += Number(d.rbi || 0);
+          m.r += Number(d.r || 0);
+          m.sb += Number(d.sb || 0);
+        } else {
+          (rec.atBats || []).forEach(ab => addAtBatToMetrics(m, ab));
+        }
+      });
+
+      const avg = m.ab > 0 ? m.h / m.ab : 0;
+      const obpDen = m.ab + m.bb + m.hbp + m.sf;
+      const obp = obpDen > 0 ? (m.h + m.bb + m.hbp) / obpDen : 0;
+      const slg = m.ab > 0 ? m.tb / m.ab : 0;
+      const ops = obp + slg;
+
+      return {
+        ...m,
+        avgStr: fmtRate(avg),
+        obpStr: fmtRate(obp),
+        slgStr: fmtRate(slg),
+        opsStr: fmtRate(ops)
+      };
+    }
+
+    function fmtRate(v) {
+      if (!v || isNaN(v)) return '.000';
+      if (v >= 1) return v.toFixed(3);
+      return v.toFixed(3).replace(/^0/, '');
+    }
+
+    // ==========================================
+    // タブ1: 入力
+    // ==========================================
+    function updateDraftRoleHint() {
+      const hint = document.getElementById('draft-team-hint');
+      const liveBadge = document.getElementById('live-category-badge');
+      const cat = getCategoryOf({ date: draftGame.date, myTeam: draftGame.myTeam });
+      const label = getCatLabel(cat);
+
+      if (cat === 'primary') {
+        hint.textContent = `集計区分：${label}`;
+        hint.className = 'text-[10px] font-bold text-emerald-700';
+        liveBadge.textContent = label;
+        liveBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+      } else if (cat === 'guest') {
+        hint.textContent = `集計区分：${label}`;
+        hint.className = 'text-[10px] font-bold text-purple-700';
+        liveBadge.textContent = label;
+        liveBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/25 text-purple-200 border border-purple-400/40';
+      } else {
+        hint.textContent = `集計区分：${label}`;
+        hint.className = 'text-[10px] font-bold text-slate-400';
+        liveBadge.textContent = label;
+        liveBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-700 text-slate-300';
+      }
+    }
+
+    function selectResult(res) {
+      paForm.result = res;
+      document.querySelectorAll('.result-btn').forEach(btn => {
+        btn.classList.remove('ring-2', 'ring-offset-1', 'ring-navy-900', 'scale-95');
+        if (btn.dataset.result === res) {
+          btn.classList.add('ring-2', 'ring-offset-1', 'ring-navy-900', 'scale-95');
+        }
+      });
+      if (HR_RESULTS.includes(res)) {
+        if (paForm.rbi === 0) {
+          paForm.rbi = 1;
+          document.getElementById('opt-rbi').textContent = '1';
+        }
+        paForm.run = true;
+        updateRunBtn();
+      }
+    }
+
+    function stepVal(field, delta, min, max) {
+      paForm[field] = Math.min(max, Math.max(min, paForm[field] + delta));
+      document.getElementById(`opt-${field}`).textContent = paForm[field];
+    }
+
+    function toggleRun() {
+      paForm.run = !paForm.run;
+      updateRunBtn();
+    }
+
+    function updateRunBtn() {
+      const btn = document.getElementById('opt-run-btn');
+      const txt = document.getElementById('opt-run-text');
+      if (paForm.run) {
+        btn.className = 'w-full py-2.5 px-3 rounded-xl border border-orange-400 bg-orange-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all tap-btn shadow-sm';
+        txt.textContent = '得点：あり（+1）';
+      } else {
+        btn.className = 'w-full py-2.5 px-3 rounded-xl border border-slate-300 bg-white text-slate-600 font-bold text-xs flex items-center justify-center gap-1.5 transition-all tap-btn';
+        txt.textContent = '得点：なし';
+      }
+    }
+
+    function addDraftAtBat() {
+      if (!paForm.result) {
+        showToast('打席結果のボタンを選択してください', 'error');
+        return;
+      }
+      draftGame.atBats.push({
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        result: paForm.result,
+        rbi: paForm.rbi,
+        sb: paForm.sb,
+        run: paForm.run,
+        memo: document.getElementById('opt-memo').value.trim()
+      });
+
+      paForm = { result: '', rbi: 0, sb: 0, run: false };
+      document.getElementById('opt-rbi').textContent = '0';
+      document.getElementById('opt-sb').textContent = '0';
+      document.getElementById('opt-memo').value = '';
+      updateRunBtn();
+      document.querySelectorAll('.result-btn').forEach(btn => {
+        btn.classList.remove('ring-2', 'ring-offset-1', 'ring-navy-900', 'scale-95');
+      });
+
+      renderDraftAtBats();
+      updateLivePreview();
+      showToast(`第${draftGame.atBats.length}打席を追加しました`);
+    }
+
+    function removeDraftAtBat(id) {
+      draftGame.atBats = draftGame.atBats.filter(ab => ab.id !== id);
+      renderDraftAtBats();
+      updateLivePreview();
+      showToast('打席を削除しました');
+    }
+
+    function renderDraftAtBats() {
+      const count = draftGame.atBats.length;
+      document.getElementById('at-bat-label').textContent = `第${count + 1}打席`;
+      document.getElementById('add-at-bat-text').textContent = `第${count + 1}打席を追加`;
+      document.getElementById('draft-count-label').textContent = `${count}打席`;
+      document.getElementById('save-game-btn-text').textContent = `この試合を保存（${count}打席）`;
+
+      const container = document.getElementById('draft-at-bats-list');
+      if (count === 0) {
+        container.innerHTML = `<div class="text-center py-5 bg-white rounded-2xl border border-dashed border-slate-300 text-xs text-slate-400 font-medium">まだ打席が登録されていません</div>`;
+        return;
+      }
+
+      container.innerHTML = draftGame.atBats.map((ab, idx) => {
+        const chips = [];
+        if (ab.rbi > 0) chips.push(`<span class="text-[10px] font-bold bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded">${ab.rbi}打点</span>`);
+        if (ab.run) chips.push(`<span class="text-[10px] font-bold bg-orange-50 text-orange-700 px-1.5 py-0.5 rounded">得点</span>`);
+        if (ab.sb > 0) chips.push(`<span class="text-[10px] font-bold bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded">${ab.sb}盗塁</span>`);
+        return `
+          <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm flex items-start justify-between gap-2">
+            <div class="space-y-1 flex-1 min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[11px] font-black text-slate-400">#${idx + 1}</span>
+                <span class="text-xs font-extrabold px-2 py-0.5 rounded-lg border ${getResultBadgeCls(ab.result)}">${ab.result}</span>
+                ${chips.join('')}
+              </div>
+              ${ab.memo ? `<p class="text-[11px] text-slate-500 pl-5 break-words">${esc(ab.memo)}</p>` : ''}
+            </div>
+            <button type="button" onclick="removeDraftAtBat(${ab.id})" class="p-2 text-slate-400 hover:text-red-500 rounded-lg tap-btn shrink-0" aria-label="削除">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        `;
+      }).join('');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function updateLivePreview() {
+      const m = emptyMetrics();
+      draftGame.atBats.forEach(ab => addAtBatToMetrics(m, ab));
+      const avg = m.ab > 0 ? m.h / m.ab : 0;
+      document.getElementById('live-pa-badge').textContent = `${m.pa}打席`;
+      document.getElementById('live-ab').textContent = m.ab;
+      document.getElementById('live-h').textContent = m.h;
+      document.getElementById('live-avg').textContent = fmtRate(avg);
+      document.getElementById('live-hr').textContent = m.hr;
+      document.getElementById('live-rbi').textContent = m.rbi;
+    }
+
+    function saveCurrentGame() {
+      if (draftGame.atBats.length === 0) {
+        showToast('打席を1つ以上追加してください', 'error');
+        return;
+      }
+      const date = document.getElementById('game-date').value || getTodayStr();
+      const myTeam = document.getElementById('game-my-team').value.trim();
+      const opponent = document.getElementById('game-opponent').value.trim() || '対戦相手未入力';
+      const venue = document.getElementById('game-venue').value.trim();
+
+      state.records.unshift({
+        id: Date.now(),
+        type: 'game',
+        date,
+        myTeam,
+        opponent,
+        venue,
+        memo: '',
+        atBats: [...draftGame.atBats]
+      });
+      state.records.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || (b.id - a.id));
+
+      addCandidate('teams', myTeam);
+      addCandidate('opponents', opponent);
+      addCandidate('venues', venue);
+      saveState();
+
+      draftGame.atBats = [];
+      draftGame.opponent = '';
+      draftGame.venue = '';
+      document.getElementById('game-opponent').value = '';
+      document.getElementById('game-venue').value = '';
+      renderDraftAtBats();
+      updateLivePreview();
+      showToast('試合記録を保存しました！');
+    }
+
+    // ==========================================
+    // タブ2: 一括（過年度成績の一括入力）
+    // ==========================================
+    function updateBulkRoleHint() {
+      const y = String(document.getElementById('bulk-year').value || '').trim();
+      const t = String(document.getElementById('bulk-team').value || '').trim();
+      const cat = getCategoryOf({ type: 'bulk', year: y, myTeam: t });
+      const el = document.getElementById('bulk-role-hint');
+      el.textContent = `区分：${getCatLabel(cat)}`;
+      el.className = cat === 'primary' ? 'text-[10px] font-bold text-emerald-700'
+        : cat === 'guest' ? 'text-[10px] font-bold text-purple-700'
+        : 'text-[10px] font-bold text-slate-400';
+    }
+
+    function readBulkTotals() {
+      const n = id => Math.max(0, Number(document.getElementById(id).value || 0));
+      return {
+        ab: n('b-ab'), b1: n('b-1b'), b2: n('b-2b'), b3: n('b-3b'),
+        hrFence: n('b-hr-fence'), hrInside: n('b-hr-ip'),
+        bb: n('b-bb'), hbp: n('b-hbp'), so: n('b-so'),
+        sh: n('b-sh'), sf: n('b-sf'), err: n('b-err'), fc: n('b-fc'),
+        rbi: n('b-rbi'), r: n('b-r'), sb: n('b-sb')
+      };
+    }
+
+    function updateBulkPreview() {
+      const d = readBulkTotals();
+      const hits = d.b1 + d.b2 + d.b3 + d.hrFence + d.hrInside;
+      const outRem = d.ab - (hits + d.err + d.fc + d.so);
+      const avg = d.ab > 0 ? hits / d.ab : 0;
+
+      const box = document.getElementById('bulk-preview-box');
+      const txt = document.getElementById('bulk-preview-text');
+      const warn = document.getElementById('bulk-preview-warn');
+      txt.textContent = `安打合計：${hits}本（柵越 ${d.hrFence} / 走本 ${d.hrInside}）／ 打率目安：${fmtRate(avg)} ／ 打数内訳残（凡打目安）：${outRem}`;
+
+      if (outRem < 0) {
+        box.className = 'rounded-xl p-3 text-xs bg-red-50 border border-red-200 text-red-900 space-y-1';
+        warn.classList.remove('hidden');
+        warn.textContent = '⚠ 安打・三振・失策出塁・野選の合計が打数を超えています。数値をご確認ください。';
+      } else {
+        box.className = 'rounded-xl p-3 text-xs bg-amber-50 border border-amber-200 text-amber-900 space-y-1';
+        warn.classList.add('hidden');
+      }
+    }
+
+    function saveBulkRecord() {
+      const year = String(document.getElementById('bulk-year').value || '').trim();
+      if (!/^\d{4}$/.test(year)) {
+        showToast('4桁の年度を入力してください（例：2025）', 'error');
+        return;
+      }
+      const myTeam = document.getElementById('bulk-team').value.trim();
+      const memo = document.getElementById('bulk-memo').value.trim() || `${year}年度 一括登録`;
+      const totals = readBulkTotals();
+
+      state.records.unshift({
+        id: Date.now(),
+        type: 'bulk',
+        year,
+        date: `${year}-12-31`,
+        myTeam,
+        opponent: '',
+        venue: '',
+        memo,
+        totals
+      });
+      state.records.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || (b.id - a.id));
+
+      addCandidate('teams', myTeam);
+      saveState();
+      showToast(`${year}年度の過年度成績を一括登録しました！`);
+    }
+
+    // ==========================================
+    // タブ3: 成績
+    // ==========================================
+    function getAvailableYears() {
+      return [...new Set(state.records.map(getYearOf))].sort((a, b) => b.localeCompare(a));
+    }
+
+    function getAvailableTeams() {
+      return [...new Set(state.records.map(getTeamOf))].sort((a, b) => a.localeCompare(b, 'ja'));
+    }
+
+    function renderStats() {
+      const years = getAvailableYears();
+      const teams = getAvailableTeams();
+      if (statsFilter.year !== 'all' && !years.includes(statsFilter.year)) statsFilter.year = 'all';
+      if (statsFilter.team !== 'all' && !teams.includes(statsFilter.team)) statsFilter.team = 'all';
+
+      renderPillGroup('stats-year-pills', [['all', '通算'], ...years.map(y => [y, y === '未設定' ? '未設定' : `${y}年`])], statsFilter.year, v => {
+        statsFilter.year = v; renderStats();
+      }, 'bg-navy-900 text-white');
+
+      renderPillGroup('stats-cat-pills', [['all', '全区分'], ['primary', '主所属'], ['guest', '助っ人'], ['unset', '未分類']], statsFilter.cat, v => {
+        statsFilter.cat = v; renderStats();
+      }, statsFilter.cat === 'guest' ? 'bg-purple-600 text-white' : (statsFilter.cat === 'primary' ? 'bg-emerald-600 text-white' : 'bg-navy-900 text-white'));
+
+      renderPillGroup('stats-team-pills', [['all', '全チーム'], ...teams.map(t => [t, t])], statsFilter.team, v => {
+        statsFilter.team = v; renderStats();
+      }, 'bg-blue-600 text-white');
+
+      const filtered = state.records.filter(r => {
+        if (statsFilter.year !== 'all' && getYearOf(r) !== statsFilter.year) return false;
+        if (statsFilter.cat !== 'all' && getCategoryOf(r) !== statsFilter.cat) return false;
+        if (statsFilter.team !== 'all' && getTeamOf(r) !== statsFilter.team) return false;
+        return true;
+      });
+
+      const emptyEl = document.getElementById('stats-empty');
+      const contentEl = document.getElementById('stats-content');
+      if (filtered.length === 0) {
+        emptyEl.classList.remove('hidden');
+        contentEl.classList.add('hidden');
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+      emptyEl.classList.add('hidden');
+      contentEl.classList.remove('hidden');
+
+      const m = calcRecordListMetrics(filtered);
+      const yLabel = statsFilter.year === 'all' ? '通算' : (statsFilter.year === '未設定' ? '未設定' : `${statsFilter.year}年`);
+      const cLabel = statsFilter.cat === 'all' ? '全区分' : getCatLabel(statsFilter.cat);
+      const tLabel = statsFilter.team === 'all' ? '全チーム' : statsFilter.team;
+      document.getElementById('stats-period-title').textContent = `${yLabel} / ${cLabel} / ${tLabel}`;
+      document.getElementById('stats-period-games').textContent = `${filtered.length}件`;
+
+      document.getElementById('stat-avg').textContent = m.avgStr;
+      document.getElementById('stat-h-ab').textContent = `${m.h}安打 / ${m.ab}打数`;
+      document.getElementById('stat-ops').textContent = m.opsStr;
+      document.getElementById('stat-pa-text').textContent = `${m.pa}打席`;
+      document.getElementById('stat-obp').textContent = m.obpStr;
+      document.getElementById('stat-slg').textContent = m.slgStr;
+      document.getElementById('stat-hr-breakdown').textContent = `${m.hr}本（柵越 ${m.hrFence} / 走本 ${m.hrInside}）`;
+
+      const subKpis = [
+        ['本塁打', `${m.hr} (${m.hrFence}/${m.hrInside})`],
+        ['打点', m.rbi],
+        ['得点', m.r],
+        ['盗塁', m.sb],
+        ['三振', m.so],
+        ['犠打/犠飛', `${m.sh}/${m.sf}`]
+      ];
+      document.getElementById('stats-sub-kpis').innerHTML = subKpis.map(([l, v]) => `
+        <div class="bg-white rounded-xl p-2.5 shadow-sm border border-slate-200">
+          <div class="text-[10px] font-bold text-slate-500">${l}</div>
+          <div class="text-sm font-extrabold text-navy-900 mt-0.5">${v}</div>
+        </div>
+      `).join('');
+
+      const yearScope = state.records.filter(r => statsFilter.year === 'all' || getYearOf(r) === statsFilter.year);
+      renderTableRows('tbl-role-body', [
+        ['primary', '主所属', 'text-emerald-700'],
+        ['guest', '助っ人', 'text-purple-700'],
+        ['unset', '未分類', 'text-slate-500']
+      ].map(([k, lbl, cls]) => {
+        const list = yearScope.filter(r => getCategoryOf(r) === k);
+        return { lbl, cls, m: calcRecordListMetrics(list), count: list.length };
+      }).filter(x => x.count > 0));
+
+      renderTableRows('tbl-year-body', years.map(y => {
+        const list = state.records.filter(r => getYearOf(r) === y);
+        return { lbl: y === '未設定' ? '未設定' : `${y}年`, cls: 'text-navy-900', m: calcRecordListMetrics(list), count: list.length };
+      }));
+
+      renderTableRows('tbl-team-body', teams.map(t => {
+        const list = state.records.filter(r => getTeamOf(r) === t);
+        return { lbl: t, cls: 'text-navy-900', m: calcRecordListMetrics(list), count: list.length };
+      }));
+    }
+
+    function renderTableRows(tbodyId, rows) {
+      document.getElementById(tbodyId).innerHTML = rows.map(r => `
+        <tr>
+          <td class="py-2 px-1 text-left font-extrabold ${r.cls} max-w-[100px] truncate">${esc(r.lbl)}</td>
+          <td class="py-2 px-1">${r.count}</td>
+          <td class="py-2 px-1">${r.m.ab}</td>
+          <td class="py-2 px-1 text-emerald-700 font-bold">${r.m.h}</td>
+          <td class="py-2 px-1 font-extrabold text-amber-600">${r.m.avgStr}</td>
+          <td class="py-2 px-1 text-[11px]">${r.m.hr}<span class="text-slate-400">(${r.m.hrFence}/${r.m.hrInside})</span></td>
+          <td class="py-2 px-1">${r.m.rbi}</td>
+          <td class="py-2 px-1 font-bold text-navy-900">${r.m.opsStr}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderPillGroup(containerId, items, activeVal, onClick, activeCls) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = items.map(([val, label]) => `
+        <button type="button" data-val="${esc(val)}" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-extrabold transition-all tap-btn ${
+          val === activeVal ? `${activeCls} shadow-sm` : 'bg-slate-50 text-slate-600 border border-slate-200'
+        }">${esc(label)}</button>
+      `).join('');
+      el.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => onClick(btn.dataset.val));
+      });
+    }
+
+    // ==========================================
+    // タブ4: 履歴
+    // ==========================================
+    function renderHistory() {
+      const years = getAvailableYears();
+      if (histFilter.year !== 'all' && !years.includes(histFilter.year)) histFilter.year = 'all';
+
+      renderPillGroup('hist-year-pills', [['all', 'すべて'], ...years.map(y => [y, y === '未設定' ? '未設定' : `${y}年`])], histFilter.year, v => {
+        histFilter.year = v; renderHistory();
+      }, 'bg-navy-900 text-white');
+
+      renderPillGroup('hist-cat-pills', [['all', '全区分'], ['primary', '主所属'], ['guest', '助っ人'], ['unset', '未分類']], histFilter.cat, v => {
+        histFilter.cat = v; renderHistory();
+      }, 'bg-navy-900 text-white');
+
+      const list = state.records.filter(r => {
+        if (histFilter.year !== 'all' && getYearOf(r) !== histFilter.year) return false;
+        if (histFilter.cat !== 'all' && getCategoryOf(r) !== histFilter.cat) return false;
+        return true;
+      });
+
+      document.getElementById('hist-count-label').textContent = `${list.length}件`;
+      const container = document.getElementById('history-list');
+      if (list.length === 0) {
+        container.innerHTML = `<div class="text-center py-12 px-4 bg-white rounded-2xl border border-dashed border-slate-300 text-xs text-slate-400">該当する履歴がありません</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(r => {
+        const m = calcRecordListMetrics([r]);
+        const cat = getCategoryOf(r);
+        const isBulk = r.type === 'bulk';
+        const title = isBulk
+          ? `${r.year}年度 一括記録`
+          : `${r.myTeam ? r.myTeam + ' ' : ''}vs ${r.opponent || '対戦相手未入力'}`;
+        const sub = isBulk ? (r.memo || '') : (r.venue || '');
+
+        return `
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 space-y-2">
+            <div onclick="openDetailModal(${r.id})" class="cursor-pointer space-y-1">
+              <div class="flex items-center gap-1.5 text-[10px] font-bold flex-wrap">
+                <span class="text-slate-400">${r.date || r.year}</span>
+                ${isBulk ? '<span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">一括</span>' : ''}
+                <span class="px-1.5 py-0.5 rounded border ${getCatBadgeCls(cat)}">${getCatLabel(cat)}</span>
+              </div>
+              <div class="font-extrabold text-sm text-navy-900 truncate">${esc(title)}</div>
+              ${sub ? `<div class="text-[11px] text-slate-500 truncate">${esc(sub)}</div>` : ''}
+              <div class="flex items-center gap-2 text-xs font-bold flex-wrap pt-0.5">
+                <span class="text-emerald-700">${m.ab}打数${m.h}安打</span>
+                <span class="text-amber-600">${m.avgStr}</span>
+                <span class="text-orange-600">HR ${m.hr}(${m.hrFence}/${m.hrInside})</span>
+                <span class="text-slate-600">${m.rbi}打点</span>
+              </div>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+              <button type="button" onclick="openDetailModal(${r.id})" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold tap-btn">詳細</button>
+              <button type="button" onclick="confirmDeleteRecord(${r.id})" class="px-3 py-1.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-[11px] font-bold tap-btn">削除</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openDetailModal(id) {
+      const r = state.records.find(x => x.id === id);
+      if (!r) return;
+      const m = calcRecordListMetrics([r]);
+      const cat = getCategoryOf(r);
+      const isBulk = r.type === 'bulk';
+
+      document.getElementById('detail-date').textContent = `${isBulk ? r.year + '年度・一括' : r.date} / ${getCatLabel(cat)} / ${getTeamOf(r)}`;
+      document.getElementById('detail-title').textContent = isBulk ? (r.memo || `${r.year}年度 一括記録`) : `vs ${r.opponent || '対戦相手未入力'}`;
+
+      let html = `
+        <div class="grid grid-cols-4 gap-2 text-center bg-navy-900 text-white p-3 rounded-xl">
+          <div><div class="text-[10px] text-slate-400">打数</div><div class="font-extrabold">${m.ab}</div></div>
+          <div><div class="text-[10px] text-slate-400">安打</div><div class="font-extrabold text-emerald-400">${m.h}</div></div>
+          <div><div class="text-[10px] text-slate-400">打率</div><div class="font-extrabold text-amber-400">${m.avgStr}</div></div>
+          <div><div class="text-[10px] text-slate-400">打点</div><div class="font-extrabold">${m.rbi}</div></div>
+        </div>
+        <div class="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+          本塁打：${m.hr}本（柵越 ${m.hrFence} / 走本 ${m.hrInside}）・OPS ${m.opsStr}・盗塁 ${m.sb}
+        </div>
+      `;
+
+      if (isBulk) {
+        const d = r.totals || {};
+        html += `
+          <div class="grid grid-cols-4 gap-1.5 text-center text-[11px]">
+            <div class="bg-slate-50 p-2 rounded-lg border">単打 <b>${d.b1 || 0}</b></div>
+            <div class="bg-slate-50 p-2 rounded-lg border">二塁打 <b>${d.b2 || 0}</b></div>
+            <div class="bg-slate-50 p-2 rounded-lg border">三塁打 <b>${d.b3 || 0}</b></div>
+            <div class="bg-slate-50 p-2 rounded-lg border">四球 <b>${d.bb || 0}</b></div>
+            <div class="bg-slate-50 p-2 rounded-lg border">死球 <b>${d.hbp || 0}</b></div>
+            <div class="bg-slate-50 p-2 rounded-lg border">三振 <b>${d.so || 0}</b></div>
+            <div class="bg-slate-50 p-2 rounded-lg border">犠打 <b>${d.sh || 0}</b></div>
+            <div class="bg-slate-50 p-2 rounded-lg border">犠飛 <b>${d.sf || 0}</b></div>
+          </div>
+        `;
+      } else {
+        const rows = (r.atBats || []).map((ab, idx) => `
+          <div class="flex items-start justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[11px] font-black text-slate-400">#${idx + 1}</span>
+                <span class="text-xs font-extrabold px-2 py-0.5 rounded-lg border ${getResultBadgeCls(ab.result)}">${ab.result}</span>
+                ${ab.rbi > 0 ? `<span class="text-[10px] font-bold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">${ab.rbi}打点</span>` : ''}
+                ${ab.run ? `<span class="text-[10px] font-bold bg-orange-100 text-orange-800 px-1.5 py-0.5 rounded">得点</span>` : ''}
+                ${ab.sb > 0 ? `<span class="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded">${ab.sb}盗塁</span>` : ''}
+              </div>
+              ${ab.memo ? `<p class="text-[11px] text-slate-500 mt-1 break-words">${esc(ab.memo)}</p>` : ''}
+            </div>
+            <button type="button" onclick="confirmDeleteSavedAtBat(${r.id}, ${idx})" class="p-2 text-slate-400 hover:text-red-600 rounded-lg shrink-0 tap-btn" aria-label="この打席を削除">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        `).join('');
+        html += `<div class="text-[11px] font-bold text-slate-500 px-1">特定の1打席だけを個別に削除できます</div><div class="space-y-2">${rows}</div>`;
+      }
+
+      document.getElementById('detail-body').innerHTML = html;
+      document.getElementById('detail-delete-btn').onclick = () => confirmDeleteRecord(id);
+
+      const modal = document.getElementById('detail-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeDetailModal() {
+      const modal = document.getElementById('detail-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmDeleteRecord(id) {
+      openConfirm('記録の削除', 'この記録を削除しますか？通算・年度別・チーム別成績からも除外されます。', () => {
+        state.records = state.records.filter(x => x.id !== id);
+        saveState();
+        closeDetailModal();
+        renderHistory();
+        renderStats();
+        renderManage();
+        showToast('記録を削除しました');
+      });
+    }
+
+    function confirmDeleteSavedAtBat(recordId, idx) {
+      const rec = state.records.find(x => x.id === recordId);
+      if (!rec || !rec.atBats || !rec.atBats[idx]) return;
+      const isLast = rec.atBats.length === 1;
+      openConfirm(
+        isLast ? '最後の打席を削除' : '打席の個別削除',
+        isLast ? 'この打席を削除すると0打席になるため、試合記録ごと削除されます。よろしいですか？' : `第${idx + 1}打席（${rec.atBats[idx].result}）のみを削除しますか？`,
+        () => {
+          rec.atBats.splice(idx, 1);
+          if (rec.atBats.length === 0) {
+            state.records = state.records.filter(x => x.id !== recordId);
+            saveState();
+            closeDetailModal();
+            showToast('最後の打席を削除し、試合を整理しました');
+          } else {
+            saveState();
+            openDetailModal(recordId);
+            showToast(`第${idx + 1}打席を削除しました`);
+          }
+          renderHistory();
+          renderStats();
+          renderManage();
+        }
+      );
+    }
+
+    // ==========================================
+    // タブ5: 所属
+    // ==========================================
+    function savePrimaryTeam() {
+      const y = String(document.getElementById('affil-year').value || '').trim();
+      const team = document.getElementById('affil-team').value.trim();
+      if (!/^\d{4}$/.test(y)) {
+        showToast('4桁の年度を入力してください（例：2026）', 'error');
+        return;
+      }
+      if (!team) {
+        showToast('主所属チーム名を入力してください', 'error');
+        return;
+      }
+      state.primaryTeams[y] = team;
+      addCandidate('teams', team);
+      saveState();
+      document.getElementById('affil-team').value = '';
+      renderAffil();
+      autoFillTeamForDate(draftGame.date);
+      document.getElementById('game-my-team').value = draftGame.myTeam;
+      updateDraftRoleHint();
+      showToast(`${y}年度の主所属を「${team}」に設定しました`);
+    }
+
+    function editAffil(year) {
+      document.getElementById('affil-year').value = year;
+      document.getElementById('affil-team').value = state.primaryTeams[year] || '';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function confirmDeleteAffil(year) {
+      openConfirm('主所属設定の削除', `${year}年度の主所属設定（${state.primaryTeams[year]}）を削除しますか？`, () => {
+        delete state.primaryTeams[year];
+        saveState();
+        renderAffil();
+        updateDraftRoleHint();
+        showToast(`${year}年度の主所属設定を削除しました`);
+      });
+    }
+
+    function renderAffil() {
+      const years = Object.keys(state.primaryTeams).sort((a, b) => b.localeCompare(a));
+      const container = document.getElementById('affil-list');
+      if (years.length === 0) {
+        container.innerHTML = `<div class="text-center py-6 text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">まだ年度別の主所属チームが登録されていません</div>`;
+        return;
+      }
+      container.innerHTML = years.map(y => `
+        <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="shrink-0 bg-navy-900 text-white text-xs font-extrabold px-2.5 py-1 rounded-lg">${y}年</span>
+            <span class="font-extrabold text-sm text-navy-900 truncate">${esc(state.primaryTeams[y])}</span>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" onclick="editAffil('${y}')" class="p-2 text-slate-400 hover:text-blue-600 rounded-lg tap-btn" aria-label="編集">
+              <i data-lucide="edit-2" class="w-4 h-4"></i>
+            </button>
+            <button type="button" onclick="confirmDeleteAffil('${y}')" class="p-2 text-slate-400 hover:text-red-600 rounded-lg tap-btn" aria-label="削除">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // ==========================================
+    // タブ6: 管理
+    // ==========================================
+    function renderManage() {
+      const games = state.records.filter(r => r.type !== 'bulk').length;
+      const bulks = state.records.filter(r => r.type === 'bulk').length;
+      const teams = new Set(state.records.map(r => (r.myTeam || '').trim()).filter(Boolean)).size;
+      document.getElementById('manage-app-version').textContent = APP_VERSION;
+      document.getElementById('manage-games-count').textContent = games;
+      document.getElementById('manage-bulk-count').textContent = bulks;
+      document.getElementById('manage-teams-count').textContent = teams;
+      document.getElementById('manage-affil-count').textContent = Object.keys(state.primaryTeams).length;
+    }
+
+    function exportJsonBackup() {
+      const payload = {
+        app: 'softball-personal-tracker',
+        appVersion: APP_VERSION,
+        exportedAt: new Date().toISOString(),
+        records: state.records,
+        primaryTeams: state.primaryTeams,
+        candidates: state.candidates
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      downloadBlob(blob, `softball_backup_${getTodayStr()}.json`);
+      showToast('JSONバックアップを書き出しました');
+    }
+
+    function importJsonBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.records)) {
+            throw new Error('Invalid format');
+          }
+          const normalized = normalizeState(parsed);
+          openConfirm('データの復元', `${normalized.records.length}件のバックアップデータを復元します（現在のデータは上書きされます）。よろしいですか？`, () => {
+            state = normalized;
+            saveState();
+            renderManage();
+            renderStats();
+            renderHistory();
+            renderAffil();
+            updateDraftRoleHint();
+            showToast('バックアップから復元しました');
+          });
+        } catch {
+          showToast('JSONファイルの形式が正しくありません', 'error');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function exportCsv() {
+      if (state.records.length === 0) {
+        showToast('出力するデータがありません', 'error');
+        return;
+      }
+      const headers = ['種別', '年度', '日付', '区分', '自チーム', '対戦相手', '球場/メモ', '打数', '安打', '単打', '二塁打', '三塁打', '柵越', '走本', '四球', '死球', '三振', '犠打', '犠飛', '打点', '得点', '盗塁'];
+      const rows = [headers];
+      state.records.forEach(r => {
+        const m = calcRecordListMetrics([r]);
+        rows.push([
+          r.type === 'bulk' ? '一括' : '試合',
+          getYearOf(r),
+          r.date || '',
+          getCatLabel(getCategoryOf(r)),
+          r.myTeam || '',
+          r.opponent || '',
+          r.type === 'bulk' ? (r.memo || '') : (r.venue || ''),
+          m.ab, m.h, m.b1, m.b2, m.b3, m.hrFence, m.hrInside,
+          m.bb, m.hbp, m.so, m.sh, m.sf, m.rbi, m.r, m.sb
+        ]);
+      });
+      const csv = rows.map(row => row.map(v => {
+        const s = String(v ?? '');
+        return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      }).join(',')).join('\r\n');
+      const bom = new Uint8Array([0xEF, 0xBB, 0xBF]);
+      downloadBlob(new Blob([bom, csv], { type: 'text/csv;charset=utf-8;' }), `softball_stats_${getTodayStr()}.csv`);
+      showToast('CSVファイルを出力しました');
+    }
+
+    function copyAppUrl() {
+      const url = window.location.href;
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = url;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        ta.remove();
+        showToast(ok ? 'URLをコピーしました！' : 'URLをコピーできませんでした', ok ? 'success' : 'error');
+      } catch {
+        showToast('URLをコピーできませんでした', 'error');
+      }
+    }
+
+    function openClearAllModal() {
+      openConfirm('全データの削除', '保存されているすべての成績記録と主所属チーム設定を削除します。本当に削除しますか？', () => {
+        state = { records: [], primaryTeams: {}, candidates: { teams: [], opponents: [], venues: [] } };
+        saveState();
+        renderManage();
+        renderStats();
+        renderHistory();
+        renderAffil();
+        updateDraftRoleHint();
+        showToast('全データを削除しました');
+      });
+    }
+
+    // ==========================================
+    // ユーティリティ
+    // ==========================================
+    function getResultBadgeCls(res) {
+      if (res === '柵越') return 'bg-orange-100 text-orange-800 border-orange-300';
+      if (res === '走本') return 'bg-rose-100 text-rose-800 border-rose-300';
+      if (HIT_RESULTS.includes(res)) return 'bg-emerald-100 text-emerald-800 border-emerald-300';
+      if (['四球', '死球', '失策出塁', '野選'].includes(res)) return 'bg-blue-100 text-blue-800 border-blue-200';
+      if (res === '三振') return 'bg-red-100 text-red-700 border-red-200';
+      return 'bg-slate-100 text-slate-700 border-slate-200';
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function openConfirm(title, desc, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-desc').textContent = desc;
+      confirmCallback = onConfirm;
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('confirm-exec-btn').onclick = () => {
+        if (confirmCallback) confirmCallback();
+        closeConfirmModal();
+      };
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      confirmCallback = null;
+    }
+
+    let toastTimer = null;
+    function showToast(msg, type = 'success') {
+      const toast = document.getElementById('toast');
+      const icon = document.getElementById('toast-icon');
+      document.getElementById('toast-msg').textContent = msg;
+      icon.setAttribute('data-lucide', type === 'error' ? 'alert-circle' : 'check-circle');
+      icon.className = type === 'error' ? 'w-4 h-4 text-red-400' : 'w-4 h-4 text-emerald-400';
+      if (window.lucide) lucide.createIcons();
+
+      toast.classList.remove('opacity-0', 'pointer-events-none');
+      toast.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0', 'pointer-events-none');
+      }, 2600);
+    }
+
+    function esc(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>
+```
